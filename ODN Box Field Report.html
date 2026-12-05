@@ -1,0 +1,86 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ODN Box Field Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: single phone column (header, boxes, preview, actions); preview sits beside on wide screens */
+:root{--bg:#eef2f3;--card:#fff;--fg:#10242b;--mute:#557078;--line:#cbd8dc;--accent:#006d77;--on:#fff;--ok:#18794e;--bad:#b42318;--chat:#dcf4d0;--chatfg:#14240f;
+--head:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d181c;--card:#152429;--fg:#e4eef0;--mute:#91abb2;--line:#2b434a;--accent:#4cc3c9;--on:#062024;--ok:#5fd39a;--bad:#ff8a7d;--chat:#144d37;--chatfg:#e7f5ec;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d181c;--card:#152429;--fg:#e4eef0;--mute:#91abb2;--line:#2b434a;--accent:#4cc3c9;--on:#062024;--ok:#5fd39a;--bad:#ff8a7d;--chat:#144d37;--chatfg:#e7f5ec;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
+.wrap{max-width:1060px;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+@media(min-width:880px){.wrap{grid-template-columns:1fr 400px;align-items:start}.top{grid-column:1/-1}.side{position:sticky;top:12px}}
+h1,h2{font-family:var(--head);margin:0;text-wrap:balance}h1{font-size:26px}h2{font-size:17px}
+p{margin:4px 0;color:var(--mute)}
+.col,.side{display:grid;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+input,select,textarea{width:100%;min-width:0;font:16px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px}
+.wide{grid-column:1/-1}
+button,.btn{font:600 14px var(--body);border-radius:7px;border:1px solid var(--accent);background:transparent;color:var(--accent);padding:11px 14px;cursor:pointer;text-decoration:none;text-align:center}
+.primary{background:var(--accent);color:var(--on)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 120px}
+.boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.boxhead button{padding:6px 10px;font-size:12px}
+.badge{font:700 12px var(--mono)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+pre{margin:0;background:var(--chat);color:var(--chatfg);border-radius:10px;padding:12px;font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;user-select:all}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<div class="wrap">
+<header class="top"><h1>ODN Box Field Report</h1><p>Record scanning and power tests, then send the report as WhatsApp text. Your draft saves in this browser.</p></header>
+<main class="col">
+<section class="card"><h2>Job details</h2><div class="grid">
+<label>Technician<input id="tech" placeholder="Your name"></label>
+<label>Date<input id="date" type="date"></label>
+<label>Site / area<input id="site"></label>
+<label>OLT / PON port<input id="pon"></label>
+</div></section>
+<div id="boxes" class="col"></div>
+<section class="card"><h2>Add a box</h2><div class="row" id="adds"></div></section>
+<section class="card"><label>General remarks / pending work<textarea id="notes" rows="3"></textarea></label></section>
+</main>
+<aside class="side">
+<h2>WhatsApp preview</h2>
+<pre id="out"></pre>
+<div class="row"><button class="primary" id="copy">Copy report</button><a class="btn" id="wa" target="_blank" rel="noopener">Open in WhatsApp</a></div>
+<p id="msg" role="status"></p>
+<div class="row"><button id="clear">Start new report</button></div>
+</aside>
+</div>
+<script>
+const TYPES={HubBox:'HUB',SubBox:'SUB',EndBox:'END',BranchBox:'BRB'},KEY='odnReport',HEAD=['tech','date','site','pon','notes'];
+const $=i=>document.getElementById(i);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let S={h:{},boxes:[]};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const newBox=t=>({type:t,id:'',loc:'',scan:'Not scanned',power:'Not tested',note:''});
+if(!S.boxes.length&&!S.h.tech)S.boxes=[newBox('HubBox')];
+function el(t,a={},...k){const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e}
+function field(b,key,text,opts,cls){let c;if(opts){c=el('select');opts.forEach(o=>c.append(el('option',{textContent:o})))}else c=el('input');c.value=b[key]??(opts?opts[0]:'');c.id=key+S.boxes.indexOf(b);c.oninput=()=>{b[key]=c.value;update()};return el('label',{className:cls||''},text,c)}
+function render(){const w=$('boxes');w.replaceChildren();S.boxes.forEach((b,i)=>{
+ const del=el('button',{type:'button',textContent:'Remove'});del.onclick=()=>{if(del.dataset.sure){S.boxes.splice(i,1);render()}else{del.dataset.sure=1;del.textContent='Tap again to remove'}};
+ w.append(el('section',{className:'card'},
+  el('div',{className:'boxhead'},el('h2',{textContent:(i+1)+'. '+b.type}),el('span',{className:'badge',id:'bd'+i}),del),
+  el('div',{className:'grid'},field(b,'id','Box ID / label'),field(b,'loc','Location / pole no.'),field(b,'scan','Scanning',['Not scanned','Scanned OK','Scan failed','No label']),field(b,'power','Power test',['Not tested','Pass','Fail','No power'])),
+  field(b,'note','Remarks',null,'')))});update()}
+function status(b){const p=b.power||'Not tested',s=b.scan;if(p=='Fail'||p=='No power'||s=='Scan failed'||s=='No label')return'ISSUE';return s=='Scanned OK'&&p=='Pass'?'OK':'PENDING'}
+function text(){const h=S.h,L=['*NETWORK BOX SCANNING & POWER TEST REPORT*','',`Date: ${(h.date||today()).split('-').reverse().join('/')}`,`Technician: ${h.tech||'-'}`,`Site/Area: ${h.site||'-'}`,`OLT/PON: ${h.pon||'-'}`];
+ const m=v=>(v=='Scanned OK'||v=='Pass'?'✅ ':v.startsWith('Not ')?'⏳ ':'❌ ')+v;
+ S.boxes.forEach((b,i)=>{L.push('',`*${i+1}. ${b.type}: ${b.id||'(no ID)'}*`);if(b.loc)L.push('Location: '+b.loc);L.push('Scanning: '+m(b.scan),'Power test: '+m(b.power||'Not tested'));if(b.note)L.push('Remarks: '+b.note)});
+ L.push('','*SUMMARY*');Object.keys(TYPES).forEach(t=>{const c=S.boxes.filter(b=>b.type==t).length;if(c)L.push(`${t}: ${c}`)});
+ const c=f=>S.boxes.filter(f).length;
+ L.push(`Total boxes: ${S.boxes.length}`,`Scanned OK: ${c(b=>b.scan=='Scanned OK')}`,`Power passed: ${c(b=>b.power=='Pass')}`,`Boxes with issues: ${c(b=>status(b)=='ISSUE')}`,`Boxes pending: ${c(b=>status(b)=='PENDING')}`);
+ if(h.notes)L.push('','General remarks: '+h.notes);return L.join('\n')}
+function update(){S.boxes.forEach((b,i)=>{const e=$('bd'+i);if(e){const s=status(b);e.textContent=s;e.className='badge '+(s=='OK'?'ok':s=='ISSUE'?'bad':'')}});
+ const t=text();$('out').textContent=t;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);$('msg').textContent='';try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function loadHead(){HEAD.forEach(k=>{const e=$(k);e.value=S.h[k]??(k=='date'?today():'');e.oninput=()=>{S.h[k]=e.value;update()}})}
+Object.keys(TYPES).forEach(t=>{const b=el('button',{type:'button',textContent:'+ '+t});b.onclick=()=>{S.boxes.push(newBox(t));render();$('boxes').lastChild.scrollIntoView({behavior:'smooth'})};$('adds').append(b)});
+$('copy').onclick=()=>{const done=()=>$('msg').textContent='Copied. Paste it into your WhatsApp chat.';const fail=()=>{getSelection().selectAllChildren($('out'));$('msg').textContent='Copy was blocked. The report is selected, so use your phone\'s Copy option.'};try{navigator.clipboard.writeText(text()).then(done,fail)}catch(e){fail()}};
+$('clear').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all boxes';return}delete b.dataset.sure;b.textContent='Start new report';S={h:{tech:S.h.tech},boxes:[newBox('HubBox')]};loadHead();render()};
+loadHead();render();
+</script>
+
+</body></html>
