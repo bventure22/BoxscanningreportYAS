@@ -1,0 +1,149 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Yas Hubbox Power Testing and Scanning</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: single phone column (header, boxes, preview, actions); preview sits beside on wide screens */
+:root{--bg:#eef2f3;--card:#fff;--fg:#10242b;--mute:#557078;--line:#cbd8dc;--accent:#006d77;--on:#fff;--ok:#18794e;--bad:#b42318;--chat:#dcf4d0;--chatfg:#14240f;
+--head:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d181c;--card:#152429;--fg:#e4eef0;--mute:#91abb2;--line:#2b434a;--accent:#4cc3c9;--on:#062024;--ok:#5fd39a;--bad:#ff8a7d;--chat:#144d37;--chatfg:#e7f5ec;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d181c;--card:#152429;--fg:#e4eef0;--mute:#91abb2;--line:#2b434a;--accent:#4cc3c9;--on:#062024;--ok:#5fd39a;--bad:#ff8a7d;--chat:#144d37;--chatfg:#e7f5ec;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--body)}
+.wrap{max-width:1060px;margin:auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
+@media(min-width:880px){.wrap{grid-template-columns:1fr 400px;align-items:start}.top{grid-column:1/-1}.side{position:sticky;top:12px}}
+h1,h2{font-family:var(--head);margin:0;text-wrap:balance}h1{font-size:26px}h2{font-size:17px}
+p{margin:4px 0;color:var(--mute)}
+.col,.side{display:grid;gap:14px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:grid;gap:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:3px;font-size:12px;color:var(--mute);min-width:0}
+input,select,textarea{width:100%;min-width:0;font:16px var(--body);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px}
+.wide{grid-column:1/-1}
+button,.btn{font:600 14px var(--body);border-radius:7px;border:1px solid var(--accent);background:transparent;color:var(--accent);padding:11px 14px;cursor:pointer;text-decoration:none;text-align:center}
+.primary{background:var(--accent);color:var(--on)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 120px}
+.boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.boxhead button{padding:6px 10px;font-size:12px}
+.badge{font:700 12px var(--mono)}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+pre{margin:0;background:var(--chat);color:var(--chatfg);border-radius:10px;padding:12px;font:13px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;user-select:all}
+.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tabs button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.item{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px}.item b{font:700 14px var(--mono);overflow-wrap:anywhere}
+.item .boxhead button{padding:5px 10px;font-size:12px}
+.seg{display:grid;grid-column:1/-1;gap:4px;font-size:12px;color:var(--mute)}.seg .row>*{flex:1 1 100px}.seg button{border-color:var(--line);color:var(--fg)}
+.seg button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--card)}.seg button.neg[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}
+.allok{grid-column:1/-1}.card.todo{border-color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}.top h1{flex:1 1 220px}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.mode{display:grid;place-items:center;width:40px;height:40px;padding:0;border-radius:50%;border-color:var(--line);color:var(--fg);background:var(--card)}
+.mode svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid var(--line);background:var(--c)}.sw button[aria-pressed=true]{outline:3px solid var(--fg);outline-offset:2px}
+.prog{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;display:grid;gap:7px}
+.prog .pl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:14px}.prog b{font-family:var(--head)}.prog span{color:var(--mute);font-size:12px}
+.bar{height:10px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap">
+<div class="wrap">
+<header class="top"><h1>Yas Hubbox Power Testing and Scanning</h1>
+<div class="tools"><div class="sw" id="sw" role="group" aria-label="Page colour"></div>
+<button type="button" class="mode" id="mode" aria-label="Switch between light and dark"><svg id="ico" viewBox="0 0 24 24" aria-hidden="true"></svg></button></div></header>
+<main class="col">
+<div class="prog" id="prog" role="progressbar" aria-label="Boxes recorded" aria-valuemin="0"><div class="pl"><b id="pt"></b><span id="pp"></span></div><div class="bar"><i id="pf"></i></div></div>
+<section class="card"><div class="grid"><label>Rigger/Riggers<input id="tech" placeholder="Name or names"></label><label>Date<input id="date" type="date"></label><label class="wide">Site / area<input id="site"></label></div></section>
+<section class="card"><h2>Add a whole hubbox</h2><p>Shows the hubbox with all its subboxes, endboxes and branchboxes. Only the ones you mark go into the report.</p><div class="row"><select id="whole" aria-label="Hubbox"></select><button class="primary" id="addwhole">Show all its boxes</button></div><p id="wmsg" role="status"></p></section>
+<div id="boxes" class="col"></div>
+<section class="card"><h2>Add a box</h2><div class="row" id="adds"></div></section>
+<section class="card"><label>General remarks<textarea id="notes" rows="3"></textarea></label></section>
+</main>
+<aside class="side"><h2>WhatsApp preview</h2>
+<p id="tally"></p>
+<pre id="out"></pre>
+<div class="row"><button class="primary" id="copy">Copy report</button><a class="btn" id="wa" target="_blank" rel="noopener">Open in WhatsApp</a></div>
+<p id="msg" role="status"></p>
+<div class="row"><button id="clear">Start new report</button></div></aside>
+</div>
+<script>
+const DATA={"HubBox":["DAR371_H4A1","DAR371_H4A10","DAR371_H4A11","DAR371_H4A12","DAR371_H4A2","DAR371_H4A3","DAR371_H4A4","DAR371_H4A5","DAR371_H4A6","DAR371_H4A7","DAR371_H4A8","DAR371_H4A9","DAR371_H5A1","DAR371_H5A10","DAR371_H5A11","DAR371_H5A12","DAR371_H5A2","DAR371_H5A3","DAR371_H5A4","DAR371_H5A5","DAR371_H5A6","DAR371_H5A7","DAR371_H5A8","DAR371_H5A9"],"SubBox":["DAR371_H4A1-CH1-ODP1","DAR371_H4A1-CH1-ODP2","DAR371_H4A1-CH1-ODP3","DAR371_H4A1-CH2-ODP1","DAR371_H4A1-CH2-ODP2","DAR371_H4A1-CH2-ODP3","DAR371_H4A1-CH3-ODP1","DAR371_H4A1-CH3-ODP2","DAR371_H4A1-CH3-ODP3","DAR371_H4A1-CH4-ODP1","DAR371_H4A1-CH4-ODP2","DAR371_H4A1-CH4-ODP3","DAR371_H4A10-CH1-ODP1","DAR371_H4A10-CH1-ODP2","DAR371_H4A10-CH2-ODP1","DAR371_H4A10-CH2-ODP3","DAR371_H4A10-CH3-ODP1","DAR371_H4A10-CH3-ODP2","DAR371_H4A10-CH4-ODP1","DAR371_H4A10-CH4-ODP2","DAR371_H4A11-CH1-ODP1","DAR371_H4A11-CH1-ODP2","DAR371_H4A11-CH2-ODP1","DAR371_H4A11-CH2-ODP3","DAR371_H4A11-CH3-ODP1","DAR371_H4A11-CH3-ODP3","DAR371_H4A11-CH4-ODP1","DAR371_H4A11-CH4-ODP2","DAR371_H4A11-CH4-ODP3","DAR371_H4A12-CH1-ODP1","DAR371_H4A12-CH2-ODP1","DAR371_H4A12-CH3-ODP1","DAR371_H4A12-CH3-ODP2","DAR371_H4A12-CH4-ODP1","DAR371_H4A12-CH4-ODP2","DAR371_H4A2-CH1-ODP1","DAR371_H4A2-CH1-ODP2","DAR371_H4A2-CH1-ODP3","DAR371_H4A2-CH2-ODP1","DAR371_H4A2-CH2-ODP2","DAR371_H4A2-CH2-ODP3","DAR371_H4A2-CH3-ODP1","DAR371_H4A2-CH3-ODP2","DAR371_H4A2-CH3-ODP3","DAR371_H4A2-CH4-ODP1","DAR371_H4A2-CH4-ODP2","DAR371_H4A2-CH4-ODP3","DAR371_H4A3-CH1-ODP1","DAR371_H4A3-CH1-ODP2","DAR371_H4A3-CH2-ODP1","DAR371_H4A3-CH2-ODP2","DAR371_H4A3-CH2-ODP3","DAR371_H4A3-CH3-ODP1","DAR371_H4A3-CH3-ODP2","DAR371_H4A3-CH4-ODP1","DAR371_H4A3-CH4-ODP2","DAR371_H4A4-CH1-ODP1","DAR371_H4A4-CH1-ODP2","DAR371_H4A4-CH1-ODP3","DAR371_H4A4-CH2-ODP1","DAR371_H4A4-CH2-ODP3","DAR371_H4A4-CH3-ODP1","DAR371_H4A4-CH3-ODP2","DAR371_H4A4-CH4-ODP1","DAR371_H4A4-CH4-ODP2","DAR371_H4A5-CH1-ODP1","DAR371_H4A5-CH1-ODP2","DAR371_H4A5-CH2-ODP1","DAR371_H4A5-CH2-ODP3","DAR371_H4A5-CH3-ODP2","DAR371_H4A5-CH3-ODP3","DAR371_H4A5-CH4-ODP1","DAR371_H4A6-CH1-ODP1","DAR371_H4A6-CH1-ODP2","DAR371_H4A6-CH2-ODP1","DAR371_H4A6-CH2-ODP2","DAR371_H4A6-CH3-ODP1","DAR371_H4A6-CH3-ODP2","DAR371_H4A6-CH3-ODP3","DAR371_H4A6-CH4-ODP2","DAR371_H4A6-CH4-ODP3","DAR371_H4A7-CH1-ODP1","DAR371_H4A7-CH1-ODP2","DAR371_H4A7-CH2-ODP1","DAR371_H4A7-CH2-ODP2","DAR371_H4A7-CH3-ODP1","DAR371_H4A7-CH4-ODP1","DAR371_H4A7-CH4-ODP2","DAR371_H4A7-CH4-ODP3","DAR371_H4A7-CH5-ODP1","DAR371_H4A7-CH5-ODP2","DAR371_H4A7-CH5-ODP3","DAR371_H4A8-CH1-ODP1","DAR371_H4A8-CH1-ODP3","DAR371_H4A8-CH2-ODP2","DAR371_H4A8-CH3-ODP2","DAR371_H4A8-CH4-ODP1","DAR371_H4A8-CH4-ODP2","DAR371_H4A8-CH4-ODP3","DAR371_H4A9-CH1-ODP1","DAR371_H4A9-CH1-ODP2","DAR371_H4A9-CH1-ODP3","DAR371_H4A9-CH2-ODP1","DAR371_H4A9-CH2-ODP2","DAR371_H4A9-CH3-ODP1","DAR371_H4A9-CH3-ODP2","DAR371_H4A9-CH4-ODP1","DAR371_H4A9-CH4-ODP2","DAR371_H5A1-CH1-ODP1","DAR371_H5A1-CH1-ODP2","DAR371_H5A1-CH1-ODP3","DAR371_H5A1-CH2-ODP1","DAR371_H5A1-CH2-ODP2","DAR371_H5A1-CH2-ODP3","DAR371_H5A1-CH3-ODP1","DAR371_H5A1-CH3-ODP2","DAR371_H5A1-CH3-ODP3","DAR371_H5A1-CH4-ODP1","DAR371_H5A1-CH4-ODP2","DAR371_H5A10-CH1-ODP1","DAR371_H5A10-CH1-ODP3","DAR371_H5A10-CH2-ODP2","DAR371_H5A10-CH2-ODP3","DAR371_H5A10-CH3-ODP1","DAR371_H5A10-CH3-ODP2","DAR371_H5A10-CH4-ODP1","DAR371_H5A10-CH4-ODP2","DAR371_H5A10-CH4-ODP3","DAR371_H5A11-CH1-ODP1","DAR371_H5A11-CH1-ODP2","DAR371_H5A11-CH1-ODP3","DAR371_H5A11-CH2-ODP1","DAR371_H5A11-CH2-ODP2","DAR371_H5A11-CH2-ODP3","DAR371_H5A11-CH3-ODP1","DAR371_H5A11-CH3-ODP2","DAR371_H5A11-CH4-ODP1","DAR371_H5A11-CH4-ODP2","DAR371_H5A12-CH1-ODP1","DAR371_H5A12-CH1-ODP2","DAR371_H5A12-CH1-ODP3","DAR371_H5A12-CH2-ODP1","DAR371_H5A12-CH2-ODP2","DAR371_H5A12-CH3-ODP1","DAR371_H5A12-CH3-ODP3","DAR371_H5A2-CH1-ODP1","DAR371_H5A2-CH1-ODP2","DAR371_H5A2-CH1-ODP3","DAR371_H5A2-CH2-ODP1","DAR371_H5A2-CH2-ODP3","DAR371_H5A2-CH3-ODP1","DAR371_H5A2-CH3-ODP3","DAR371_H5A2-CH4-ODP1","DAR371_H5A2-CH4-ODP2","DAR371_H5A2-CH5-ODP1","DAR371_H5A2-CH5-ODP2","DAR371_H5A2-CH5-ODP3","DAR371_H5A3-CH1-ODP1","DAR371_H5A3-CH1-ODP2","DAR371_H5A3-CH1-ODP3","DAR371_H5A3-CH2-ODP1","DAR371_H5A3-CH2-ODP2","DAR371_H5A3-CH3-ODP1","DAR371_H5A3-CH3-ODP2","DAR371_H5A3-CH3-ODP3","DAR371_H5A3-CH4-ODP1","DAR371_H5A3-CH4-ODP2","DAR371_H5A4-CH1-ODP1","DAR371_H5A4-CH1-ODP2","DAR371_H5A4-CH1-ODP3","DAR371_H5A4-CH2-ODP1","DAR371_H5A4-CH2-ODP2","DAR371_H5A4-CH2-ODP3","DAR371_H5A4-CH3-ODP1","DAR371_H5A4-CH3-ODP2","DAR371_H5A4-CH4-ODP1","DAR371_H5A4-CH4-ODP2","DAR371_H5A5-CH1-ODP1","DAR371_H5A5-CH1-ODP2","DAR371_H5A5-CH1-ODP3","DAR371_H5A5-CH2-ODP2","DAR371_H5A5-CH3-ODP1","DAR371_H5A5-CH3-ODP2","DAR371_H5A5-CH4-ODP1","DAR371_H5A5-CH4-ODP2","DAR371_H5A6-CH1-ODP1","DAR371_H5A6-CH1-ODP3","DAR371_H5A6-CH2-ODP1","DAR371_H5A6-CH2-ODP2","DAR371_H5A6-CH3-ODP1","DAR371_H5A6-CH3-ODP2","DAR371_H5A6-CH3-ODP3","DAR371_H5A6-CH4-ODP1","DAR371_H5A6-CH4-ODP2","DAR371_H5A7-CH1-ODP1","DAR371_H5A7-CH1-ODP2","DAR371_H5A7-CH2-ODP1","DAR371_H5A7-CH2-ODP2","DAR371_H5A7-CH2-ODP3","DAR371_H5A7-CH3-ODP1","DAR371_H5A7-CH3-ODP3","DAR371_H5A7-CH4-ODP1","DAR371_H5A7-CH4-ODP2","DAR371_H5A7-CH4-ODP3","DAR371_H5A8-CH1-ODP1","DAR371_H5A8-CH1-ODP2","DAR371_H5A8-CH1-ODP3","DAR371_H5A8-CH2-ODP2","DAR371_H5A8-CH3-ODP2","DAR371_H5A8-CH3-ODP3","DAR371_H5A8-CH4-ODP2","DAR371_H5A8-CH4-ODP3","DAR371_H5A9-CH1-ODP1","DAR371_H5A9-CH1-ODP2","DAR371_H5A9-CH1-ODP3","DAR371_H5A9-CH2-ODP1","DAR371_H5A9-CH2-ODP2","DAR371_H5A9-CH2-ODP3","DAR371_H5A9-CH3-ODP1","DAR371_H5A9-CH3-ODP2","DAR371_H5A9-CH3-ODP3","DAR371_H5A9-CH4-ODP1","DAR371_H5A9-CH4-ODP2","DAR371_H5A9-CH4-ODP3"],"EndBox":["DAR371_H4A1-CH1-ODP4","DAR371_H4A1-CH2-ODP4","DAR371_H4A1-CH3-ODP4","DAR371_H4A1-CH4-ODP4","DAR371_H4A10-CH2-ODP2","DAR371_H4A10-CH2-ODP4","DAR371_H4A10-CH3-ODP3","DAR371_H4A10-CH3-ODP4","DAR371_H4A10-CH4-ODP3","DAR371_H4A11-CH1-ODP3","DAR371_H4A11-CH2-ODP2","DAR371_H4A11-CH2-ODP4","DAR371_H4A11-CH3-ODP2","DAR371_H4A11-CH3-ODP4","DAR371_H4A11-CH4-ODP4","DAR371_H4A12-CH1-ODP2","DAR371_H4A12-CH1-ODP3","DAR371_H4A12-CH2-ODP2","DAR371_H4A12-CH2-ODP3","DAR371_H4A12-CH3-ODP3","DAR371_H4A12-CH3-ODP4","DAR371_H4A12-CH4-ODP3","DAR371_H4A12-CH4-ODP4","DAR371_H4A2-CH1-ODP4","DAR371_H4A2-CH2-ODP4","DAR371_H4A2-CH3-ODP4","DAR371_H4A2-CH4-ODP4","DAR371_H4A3-CH1-ODP3","DAR371_H4A3-CH2-ODP4","DAR371_H4A3-CH3-ODP3","DAR371_H4A3-CH4-ODP3","DAR371_H4A4-CH1-ODP4","DAR371_H4A4-CH2-ODP2","DAR371_H4A4-CH2-ODP4","DAR371_H4A4-CH3-ODP3","DAR371_H4A4-CH3-ODP4","DAR371_H4A4-CH4-ODP3","DAR371_H4A5-CH1-ODP3","DAR371_H4A5-CH1-ODP4","DAR371_H4A5-CH2-ODP2","DAR371_H4A5-CH2-ODP4","DAR371_H4A5-CH3-ODP1","DAR371_H4A5-CH3-ODP4","DAR371_H4A5-CH4-ODP2","DAR371_H4A5-CH4-ODP3","DAR371_H4A6-CH2-ODP3","DAR371_H4A6-CH3-ODP4","DAR371_H4A6-CH4-ODP1","DAR371_H4A6-CH4-ODP4","DAR371_H4A7-CH1-ODP3","DAR371_H4A7-CH2-ODP3","DAR371_H4A7-CH4-ODP4","DAR371_H4A7-CH5-ODP4","DAR371_H4A8-CH1-ODP2","DAR371_H4A8-CH1-ODP4","DAR371_H4A8-CH2-ODP1","DAR371_H4A8-CH2-ODP3","DAR371_H4A8-CH3-ODP1","DAR371_H4A8-CH3-ODP3","DAR371_H4A8-CH4-ODP4","DAR371_H4A9-CH1-ODP4","DAR371_H4A9-CH2-ODP3","DAR371_H4A9-CH3-ODP3","DAR371_H4A9-CH4-ODP3","DAR371_H5A1-CH1-ODP4","DAR371_H5A1-CH2-ODP4","DAR371_H5A1-CH3-ODP4","DAR371_H5A1-CH4-ODP3","DAR371_H5A10-CH1-ODP2","DAR371_H5A10-CH1-ODP4","DAR371_H5A10-CH2-ODP1","DAR371_H5A10-CH2-ODP4","DAR371_H5A10-CH4-ODP4","DAR371_H5A11-CH1-ODP4","DAR371_H5A11-CH2-ODP4","DAR371_H5A11-CH3-ODP3","DAR371_H5A11-CH4-ODP3","DAR371_H5A11-CH4-ODP4","DAR371_H5A12-CH1-ODP4","DAR371_H5A12-CH2-ODP3","DAR371_H5A12-CH3-ODP2","DAR371_H5A12-CH3-ODP4","DAR371_H5A2-CH1-ODP4","DAR371_H5A2-CH2-ODP2","DAR371_H5A2-CH2-ODP4","DAR371_H5A2-CH3-ODP2","DAR371_H5A2-CH3-ODP4","DAR371_H5A2-CH4-ODP3","DAR371_H5A2-CH4-ODP4","DAR371_H5A2-CH5-ODP4","DAR371_H5A3-CH1-ODP4","DAR371_H5A3-CH2-ODP3","DAR371_H5A3-CH2-ODP4","DAR371_H5A3-CH3-ODP4","DAR371_H5A3-CH4-ODP3","DAR371_H5A3-CH4-ODP4","DAR371_H5A4-CH1-ODP4","DAR371_H5A4-CH2-ODP4","DAR371_H5A4-CH3-ODP3","DAR371_H5A4-CH4-ODP3","DAR371_H5A5-CH1-ODP4","DAR371_H5A5-CH2-ODP1","DAR371_H5A5-CH2-ODP3","DAR371_H5A5-CH3-ODP3","DAR371_H5A5-CH3-ODP4","DAR371_H5A5-CH4-ODP3","DAR371_H5A6-CH1-ODP2","DAR371_H5A6-CH1-ODP4","DAR371_H5A6-CH2-ODP3","DAR371_H5A6-CH2-ODP4","DAR371_H5A6-CH3-ODP4","DAR371_H5A6-CH4-ODP3","DAR371_H5A7-CH1-ODP3","DAR371_H5A7-CH2-ODP4","DAR371_H5A7-CH3-ODP2","DAR371_H5A7-CH3-ODP4","DAR371_H5A7-CH4-ODP4","DAR371_H5A8-CH1-ODP4","DAR371_H5A8-CH2-ODP1","DAR371_H5A8-CH2-ODP3","DAR371_H5A8-CH3-ODP1","DAR371_H5A8-CH3-ODP4","DAR371_H5A8-CH4-ODP1","DAR371_H5A8-CH4-ODP4","DAR371_H5A9-CH1-ODP4","DAR371_H5A9-CH2-ODP4","DAR371_H5A9-CH3-ODP4","DAR371_H5A9-CH4-ODP4"],"BranchBox":["DAR371_H4A10-CH3_BB3070","DAR371_H4A11-CH2_BB3070","DAR371_H4A11-CH3_BB3070","DAR371_H4A12-CH1_BB3070","DAR371_H4A12-CH2_BB3070","DAR371_H4A12-CH3_BB3070","DAR371_H4A12-CH4_BB3070","DAR371_H4A5-CH2_BB3070","DAR371_H4A5-CH3_BB3070","DAR371_H4A5-CH4_BB3070","DAR371_H4A6-CH4_BB3070","DAR371_H4A8-CH1_BB3070","DAR371_H4A8-CH2_BB3070","DAR371_H4A8-CH3_BB3070","DAR371_H5A10-CH1_BB3070","DAR371_H5A10-CH2_BB3070","DAR371_H5A2-CH2_BB3070","DAR371_H5A2-CH3_BB3070","DAR371_H5A2-CH4_BB3070","DAR371_H5A3-CH2_BB3070","DAR371_H5A3-CH4_BB3070","DAR371_H5A5-CH2_BB3070","DAR371_H5A6-CH1_BB3070","DAR371_H5A6-CH2_BB3070","DAR371_H5A7-CH3_BB3070","DAR371_H5A8-CH2_BB3070","DAR371_H5A8-CH3_BB3070","DAR371_H5A8-CH4_BB3070","DAR371_H4A10-CH2_BB5050","DAR371_H4A4-CH2_BB5050","DAR371_H4A4-CH3_BB5050","DAR371_H4A5-CH1_BB5050","DAR371_H5A11-CH4_BB5050","DAR371_H5A12-CH3_BB5050","DAR371_H5A5-CH3_BB5050"]};
+const AC={Teal:['#006d77','#4cc3c9','#fff','#062024'],Orange:['#c2410c','#fb923c','#fff','#1f0d02'],Green:['#15803d','#4ade80','#fff','#032010'],Violet:['#6d28d9','#a78bfa','#fff','#12082b'],Yellow:['#a16207','#facc15','#fff','#231c00'],Black:['#111111','#f5f5f5','#fff','#111111'],Pink:['#be185d','#f472b6','#fff','#2a0616']};
+let TH={mode:null,accent:'Teal'};try{TH={...TH,...JSON.parse(localStorage.getItem('yasTheme'))}}catch(e){}
+const isDark=()=>TH.mode?TH.mode=='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+function applyTheme(){const d=isDark(),c=AC[TH.accent]||AC.Teal,a=d?c[1]:c[0],r=document.documentElement,st=r.style,m=(p,b)=>`color-mix(in srgb, ${a} ${p}%, ${b})`;
+ const v=d?{bg:m(14,'#0c0c0c'),card:m(18,'#151515'),fg:m(10,'#f2f2f2'),mute:m(30,'#a8a8a8'),line:m(30,'#2e2e2e'),chat:m(30,'#171717'),ok:'#5fd39a',bad:'#ff8a7d'}:{bg:m(10,'#fafafa'),card:m(3,'#ffffff'),fg:m(14,'#0f0f0f'),mute:m(30,'#595959'),line:m(28,'#d8d8d8'),chat:m(20,'#f4f4f4'),ok:'#18794e',bad:'#b42318'};
+ Object.entries(v).forEach(([k,x])=>st.setProperty('--'+k,x));st.setProperty('--chatfg',v.fg);st.setProperty('--accent',a);st.setProperty('--on',d?c[3]:c[2]);
+ r.dataset.theme=d?'dark':'light';
+ document.getElementById('ico').innerHTML=d?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+ [...document.getElementById('sw').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==TH.accent));
+ try{localStorage.setItem('yasTheme',JSON.stringify(TH))}catch(e){}}
+const KEY='yasDar371',H=['tech','date','site','notes'],$=i=>document.getElementById(i),T=Object.keys(DATA);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let S={h:{},boxes:null};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const blank=t=>({type:t,id:'',hub:'All',scan:'Not scanned',power:'Select',sticker:'Select',note:''});
+// carry over records saved by the previous version
+if(!S.boxes){S.boxes=[];T.forEach(t=>DATA[t].forEach(id=>{const r=(S.r||{})[id];if(r)S.boxes.push({...blank(t),...r,id})}));delete S.r}
+// open clean: keep only boxes that have something recorded
+S.boxes.forEach(b=>{if(b.power=='Yes')b.power='Passed';else if(b.power=='No')b.power='Failed'});
+S.boxes.forEach(b=>{b.sticker=b.sticker||'Select'});
+S.boxes=S.boxes.filter(b=>b.note||b.scan!='Not scanned'||b.power!='Select'||b.sticker!='Select');
+function el(t,a={},...k){const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e}
+const hubOf=id=>id.split('_')[1].split('-')[0];
+function sel(id,label,opts,val,fn,cls){const c=el('select',{id});c.append(...opts);c.value=val;c.onchange=()=>fn(c.value);return el('label',{className:cls||''},label,c)}
+const opt=(v,text=v,off=false)=>el('option',{value:v,textContent:text,disabled:off});
+function idPick(b,i){const used=new Set(S.boxes.filter(x=>x!==b).map(x=>x.id)),groups={};
+ DATA[b.type].forEach(id=>{const h=hubOf(id);if(b.type=='HubBox'||b.hub=='All'||b.hub==h)(groups[h]=groups[h]||[]).push(opt(id,used.has(id)?id+' (added)':id,used.has(id)))});
+ const list=b.type=='HubBox'?Object.values(groups).flat():Object.entries(groups).map(([h,o])=>el('optgroup',{label:'Hubbox '+h},...o));
+ return sel('id'+i,b.type+' ID name',[opt('','Select '+b.type),...list],b.id,v=>{b.id=v;render()},'wide')}
+function seg(b,i,k,label,opts){const row=el('div',{className:'row'});opts.forEach(v=>{const x=el('button',{type:'button',id:k+i+'_'+v.replace(/ /g,''),textContent:v,className:v=='Scanned OK'||v=='Passed'||v=='Sticker present'?'':'neg'});x.setAttribute('aria-pressed',b[k]==v);x.onclick=()=>{b[k]=b[k]==v?(k=='scan'?'Not scanned':'Select'):v;redraw(b,i)};row.append(x)});return el('div',{className:'seg'},label,row)}
+const touched=b=>b.scan!='Not scanned'||(b.type!='BranchBox'&&(b.power!='Select'||b.sticker!='Select'));
+const missing=b=>touched(b)&&(!b.id||b.scan=='Not scanned'||(b.type!='BranchBox'&&b.power=='Select'));
+const issue=b=>b.scan=='Scan failed'||b.scan=='No label'||(b.type!='BranchBox'&&(b.power=='Failed'||b.sticker=='No sticker'));
+function redraw(b,i){$('boxes').children[i].replaceWith(card(b,i));update()}
+function card(b,i){const del=el('button',{type:'button',textContent:'Remove'});del.onclick=()=>{if(del.dataset.sure){S.boxes.splice(i,1);render()}else{del.dataset.sure=1;del.textContent='Tap again to remove'}};
+ const n=el('input',{id:'note'+i,value:b.note});n.oninput=()=>{b.note=n.value;update()};
+ const f=[];
+ if(b.type!='HubBox'){const hs=[...new Set(DATA[b.type].map(hubOf))];f.push(sel('hub'+i,'Filter by hubbox',[opt('All'),...hs.map(h=>opt(h))],b.hub,v=>{b.hub=v;if(b.id&&v!='All'&&hubOf(b.id)!=v)b.id='';render()},'wide'))}
+ const ok=el('button',{type:'button',className:'primary allok',id:'ok'+i,textContent:'✓ All OK'});ok.onclick=()=>{b.scan='Scanned OK';if(b.type!='BranchBox')b.power='Passed';redraw(b,i)};
+ f.push(idPick(b,i),ok,seg(b,i,'scan','Scanning',['Scanned OK','Scan failed','No label']));
+ if(b.type!='BranchBox')f.push(seg(b,i,'power','Power test',['Passed','Failed']),seg(b,i,'sticker','Sticker on box',['Sticker present','No sticker']));
+ f.push(el('label',{className:'wide'},'Remarks',n));
+ return el('section',{className:'card'},el('div',{className:'boxhead'},el('h2',{textContent:(i+1)+'. '+b.type}),del),el('div',{className:'grid'},...f))}
+let warned='';
+function confirmSend(k){const m=S.boxes.map((b,i)=>missing(b)?i+1:0).filter(Boolean);if(!m.length||warned==k)return true;warned=k;$('msg').textContent=`Incomplete: box ${m.slice(0,10).join(', ')}${m.length>10?' and more':''}. Tap again to send anyway.`;return false}
+function render(){$('boxes').replaceChildren(...S.boxes.map(card));update()}
+function text(){const h=S.h,d=$('date').value||today();
+ const L=['*Yas Hubbox Power Testing and Scanning*','',`Date: ${d.split('-').reverse().join('/')}`,`Rigger/Riggers: ${h.tech||'-'}`,`Site/Area: ${$('site').value||'-'}`],done=S.boxes.filter(b=>b.id&&touched(b));
+ const bad=done.filter(issue);if(bad.length){L.push('',`*ISSUES (${bad.length})*`);bad.forEach(b=>{const w=[];if(b.scan!='Scanned OK'&&b.scan!='Not scanned')w.push(b.scan);if(b.type!='BranchBox'&&b.power=='Failed')w.push('Power test: Failed');if(b.type!='BranchBox'&&b.sticker=='No sticker')w.push('No sticker');L.push(`❌ ${b.id} - ${w.join(', ')}${b.note?' ('+b.note+')':''}`)})}
+ done.forEach((b,i)=>{L.push('',`*${i+1}. ${b.type}: ${b.id}*`,`Scanning: ${b.scan=='Scanned OK'?'✅':b.scan=='Not scanned'?'⏳':'❌'} ${b.scan}`);if(b.type!='BranchBox')L.push(`Power test: ${b.power=='Passed'?'✅ Passed':b.power=='Failed'?'❌ Failed':'⏳ Not selected'}`);if(b.type!='BranchBox'&&b.sticker!='Select')L.push(`Sticker: ${b.sticker=='Sticker present'?'✅ Present':'❌ No sticker'}`);if(b.note)L.push('Remarks: '+b.note)});
+ if(done.length){const hubs=[...new Set(S.boxes.filter(b=>b.id).map(b=>hubOf(b.id)))],by={};S.boxes.forEach(b=>{if(b.id)by[b.id]=b});
+ const all=T.flatMap(t=>DATA[t].filter(id=>hubs.includes(hubOf(id))).map(id=>({t,id,b:by[id]})));
+ const ok=all.filter(x=>x.b&&x.b.scan=='Scanned OK'),bad=all.filter(x=>x.b&&(x.b.scan=='Scan failed'||x.b.scan=='No label')),not=all.filter(x=>!x.b||x.b.scan=='Not scanned'),pw=all.filter(x=>x.t!='BranchBox'&&x.b&&(x.b.power=='Passed'||x.b.power=='Failed'));
+ L.push('','*SUMMARY*',`Hubbox: ${hubs.map(h=>'DAR371_'+h).join(', ')}`,`Scanned boxes: ${ok.length}`);
+ if(bad.length)L.push(`Scan failed / no label: ${bad.length}`);
+ L.push(`Power tested: ${pw.length} (Passed ${pw.filter(x=>x.b.power=='Passed').length}, Failed ${pw.filter(x=>x.b.power=='Failed').length})`);const st=all.filter(x=>x.t!='BranchBox'&&x.b&&x.b.sticker!='Select'&&x.b.sticker);if(st.length)L.push(`Stickers checked: ${st.length} (Present ${st.filter(x=>x.b.sticker=='Sticker present').length}, Missing ${st.filter(x=>x.b.sticker=='No sticker').length})`);
+ T.forEach(t=>{const a=all.filter(x=>x.t==t);if(a.length){const n=a.filter(x=>x.b&&x.b.scan=='Scanned OK').length;if(n)L.push(`${t}: ${n} scanned`)}})}else L.push('','No boxes recorded yet.');
+ if(h.notes)L.push('','General remarks: '+h.notes);return L.join('\n')}
+function prog(){const n=S.boxes.length,r=S.boxes.filter(b=>b.id&&touched(b)).length,inc=S.boxes.filter(missing).length,p=n?Math.round(r/n*100):0;
+ $('pt').textContent=n?`${r} of ${n} boxes recorded`:'No boxes on the page yet';$('pp').textContent=n?(inc?`${p}% · ${inc} incomplete`:`${p}%`):'Choose a hubbox below';
+ $('pf').style.width=p+'%';$('prog').setAttribute('aria-valuemax',n);$('prog').setAttribute('aria-valuenow',r)}
+function update(){prog();[...$('boxes').children].forEach((c,i)=>c.classList.toggle('todo',!!S.boxes[i]&&missing(S.boxes[i])));warned='';const t=text();$('out').textContent=t;const m=S.boxes.filter(missing).length,inc=S.boxes.filter(b=>b.id&&touched(b)).length,left=S.boxes.filter(b=>!touched(b)).length;$('tally').textContent=`${inc} in report, ${left} not recorded (left out)`;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);$('msg').textContent=m?`${m} box(es) still incomplete, outlined in red.`:t.length>3000?'This is a long report. Use Copy report and paste it into WhatsApp.':'';save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='This browser is not saving your records. Copy the report before closing.'}}
+function hubs(){$('hub').replaceChildren(...['All',...DATA.HubBox.map(i=>i.split('_')[1])].map(v=>el('option',{textContent:v})))}
+H.forEach(k=>{const e=$(k);e.value=k=='date'?today():S.h[k]??(k=='site'?'Madale':'');e.oninput=()=>{S.h[k]=e.value;update()}});
+T.forEach(t=>{const b=el('button',{type:'button',textContent:'+ '+t});b.onclick=()=>{const last=[...S.boxes].reverse().find(x=>x.type==t);S.boxes.push({...blank(t),hub:last?last.hub:'All'});render();$('boxes').lastChild.scrollIntoView({behavior:'smooth'})};$('adds').append(b)});
+$('wa').onclick=e=>{if(!confirmSend('wa'))e.preventDefault()};
+$('copy').onclick=()=>{if(!confirmSend('copy'))return;const ok=()=>$('msg').textContent='Copied. Paste it into your WhatsApp chat.',no=()=>{getSelection().selectAllChildren($('out'));$('msg').textContent="Copy was blocked. The report is selected, so use your phone's Copy option."};try{navigator.clipboard.writeText(text()).then(ok,no)}catch(e){no()}};
+$('clear').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all boxes';return}delete b.dataset.sure;b.textContent='Start new report';S.boxes=[];$('whole').value='';$('wmsg').textContent='';S.h.notes='';$('notes').value='';render()};
+$('whole').append(opt('','Select hubbox'),...DATA.HubBox.map(i=>opt(i.split('_')[1])));
+$('addwhole').onclick=()=>{const h=$('whole').value;if(!h){$('wmsg').textContent='Select a hubbox first.';return}
+ const used=new Set(S.boxes.map(b=>b.id)),add=[];T.forEach(t=>DATA[t].forEach(id=>{if(hubOf(id)==h&&!used.has(id))add.push({...blank(t),id,hub:t=='HubBox'?'All':h})}));
+ S.boxes=S.boxes.filter(b=>b.id||b.note||b.scan!='Not scanned'||b.power!='Select'||b.sticker!='Select');const first=S.boxes.length;S.boxes.push(...add);render();
+ $('wmsg').textContent=add.length?`Showing ${add.length} boxes from ${h}.`:`All boxes from ${h} are already added.`;if(add.length)$('boxes').children[first].scrollIntoView({behavior:'smooth'})};
+Object.entries(AC).forEach(([n,c])=>{const b=el('button',{type:'button',title:n});b.dataset.n=n;b.setAttribute('aria-label',n+' colour');b.style.setProperty('--c',c[0]);b.onclick=()=>{TH.accent=n;applyTheme()};$('sw').append(b)});
+$('mode').onclick=()=>{TH.mode=isDark()?'light':'dark';applyTheme()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!TH.mode)applyTheme()});
+applyTheme();
+render();
+</script>
+
+</body></html>
