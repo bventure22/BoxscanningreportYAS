@@ -1,0 +1,191 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Yas Hubbox Power Testing and Scanning</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: field datasheet. Square ruled panels with header strips on graph-paper ground, segmented status controls, LED-style progress */
+:root{--bg:#e8ecef;--card:#fff;--field:#fff;--stripe:#eef1f4;--fg:#14191f;--mute:#4f5b66;--line:#aeb8c1;--accent:#1d4ed8;--on:#fff;--ok:#18794e;--bad:#b42318;--chat:#e1f5d3;--chatfg:#14240f;
+--head:'IBM Plex Sans Condensed',system-ui,sans-serif;--body:'IBM Plex Sans',system-ui,sans-serif;--mono:'IBM Plex Mono',ui-monospace,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1114;--card:#161a1f;--field:#0f1215;--stripe:#1d232a;--fg:#e8edf1;--mute:#9aa7b2;--line:#37424c;--accent:#60a5fa;--on:#08111f;--ok:#5fd39a;--bad:#ff8a7d;--chat:#14402e;--chatfg:#e7f5ec;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1114;--card:#161a1f;--field:#0f1215;--stripe:#1d232a;--fg:#e8edf1;--mute:#9aa7b2;--line:#37424c;--accent:#60a5fa;--on:#08111f;--ok:#5fd39a;--bad:#ff8a7d;--chat:#14402e;--chatfg:#e7f5ec;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:13.5px/1.45 var(--body)}
+.wrap{max-width:1060px;margin:auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+@media(min-width:880px){.wrap{grid-template-columns:1fr 400px;align-items:start}.top{grid-column:1/-1}.side{position:sticky;top:12px}}
+h1,h2{margin:0;text-wrap:balance}
+h1{font:700 22px/1.2 var(--head);letter-spacing:.01em}
+h2{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.09em}
+p{margin:4px 0;color:var(--mute)}
+.col,.side{display:grid;gap:12px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:14px;display:grid;gap:10px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+label{display:grid;gap:4px;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);min-width:0}
+input,select,textarea{width:100%;min-width:0;font:14px var(--body);text-transform:none;letter-spacing:0;color:var(--fg);background:var(--field);border:1px solid var(--line);border-radius:2px;padding:9px}
+.wide{grid-column:1/-1}
+button,.btn{font:600 11.5px var(--mono);text-transform:uppercase;letter-spacing:.05em;border-radius:2px;border:1px solid var(--accent);background:transparent;color:var(--accent);padding:11px 12px;cursor:pointer;text-decoration:none;text-align:center}
+.primary{background:var(--accent);color:var(--on)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 120px}
+.boxhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-14px -14px 2px;padding:8px 14px;background:var(--stripe);border-bottom:1px solid var(--line)}
+.boxhead h2{display:flex;align-items:center;gap:8px}
+.boxhead button{padding:5px 9px;font-size:10.5px;border-color:var(--line);color:var(--fg)}
+.badge{font:700 11px var(--mono);letter-spacing:.06em}.badge.ok{color:var(--ok)}.badge.bad{color:var(--bad)}
+pre{margin:0;background:var(--chat);color:var(--chatfg);border:1px solid var(--line);border-radius:3px;padding:12px;font:12px/1.5 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:60vh;overflow:auto;user-select:all}
+.seg{display:grid;grid-column:1/-1;gap:5px;font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.seg .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.seg button{border-color:var(--line);color:var(--fg);background:var(--field)}
+.seg button[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:var(--card)}.seg button.neg[aria-pressed=true]{background:var(--bad);border-color:var(--bad)}
+.allok{grid-column:1/-1}.card.todo{border-color:var(--bad)}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:2px solid var(--fg)}.top h1{flex:1 1 220px}
+.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mode{display:grid;place-items:center;width:38px;height:38px;padding:0;border-radius:2px;border-color:var(--line);color:var(--fg);background:var(--card)}
+.mode svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:24px;height:24px;padding:0;border-radius:2px;border:1px solid var(--fg);background:var(--c)}.sw button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:2px}
+.prog{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:10px 14px;display:grid;gap:8px}
+.prog .pl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px}.prog b{font:700 13px var(--head);letter-spacing:.02em}.prog span{color:var(--mute);font:500 11px var(--mono)}
+.bar{height:10px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 10px)}
+.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 10px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.tag{font:700 11px var(--mono);letter-spacing:.06em;padding:2px 7px;border-radius:2px;color:color-mix(in srgb,var(--t) 72%,var(--fg));background:color-mix(in srgb,var(--t) 16%,var(--card));border:1px solid color-mix(in srgb,var(--t) 45%,var(--card))}
+.t-HubBox{--t:#2563eb}.t-SubBox{--t:#7c3aed}.t-EndBox{--t:#ea580c}.t-BranchBox{--t:#0d9488}
+[hidden]{display:none!important}
+.lock{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px max(16px,env(safe-area-inset-right,0px)) 16px max(16px,env(safe-area-inset-left,0px));background:var(--bg);overflow:auto}
+.lockcard{width:min(360px,100%);gap:12px;padding:20px}.lockcard h1{font-size:19px}.lockcard p{margin:0}.lockcard #lerr{color:var(--bad);min-height:1.4em}
+.menu{flex:1 1 100%;display:grid;gap:12px;padding:12px;background:var(--card);border:1px solid var(--line);border-radius:3px}
+.mrow{display:grid;gap:8px}.mrow>span{font:500 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.lockb{display:flex;align-items:center;justify-content:center;gap:8px}.lockb svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.found{display:grid;gap:6px}.found p{margin:0}
+.res{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;text-transform:none;letter-spacing:0;border-color:var(--line);color:var(--fg);background:var(--field)}
+.res b{font:600 12px var(--mono);overflow-wrap:anywhere}.res span{font:500 10.5px var(--mono);text-transform:uppercase;color:var(--mute);white-space:nowrap}
+#boxes>.card{scroll-margin-top:84px}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap">
+<div class="lock" id="lock"><form class="card lockcard" id="lf"><h1>Yas Hubbox Power Testing and Scanning</h1><p>Enter the access code to continue.</p><label>Access code<input id="code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required></label><button class="primary" type="submit">Enter</button><p id="lerr" role="alert"></p></form></div>
+<div class="wrap" id="app" hidden>
+<header class="top"><h1>Yas Hubbox Power Testing and Scanning</h1>
+<div class="tools"><button type="button" class="mode" id="mode" aria-label="Switch between light and dark"><svg id="ico" viewBox="0 0 24 24" aria-hidden="true"></svg></button>
+<button type="button" class="mode" id="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+<div class="menu" id="menu" hidden><div class="mrow"><span>Page colour</span><div class="sw" id="sw" role="group" aria-label="Page colour"></div></div>
+<button type="button" class="lockb" id="lockbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Lock</button></div></header>
+<main class="col">
+<div class="prog" id="prog" role="progressbar" aria-label="Boxes recorded" aria-valuemin="0"><div class="pl"><b id="pt"></b><span id="pp"></span></div><div class="bar"><i id="pf"></i></div></div>
+<section class="card"><div class="grid"><label>Rigger/Riggers<input id="tech" placeholder="Name or names"></label><label>Date<input id="date" type="date"></label><label class="wide">Site / area<input id="site"></label></div></section>
+<section class="card"><h2>Find a box</h2><label>Search any box<input id="find" type="search" placeholder="e.g. H4A1-CH2 or ODP3" autocomplete="off" autocapitalize="off" spellcheck="false"></label><div class="found" id="found"></div></section>
+<section class="card"><h2>Add a whole hubbox</h2><p>Shows the hubbox with all its subboxes, endboxes and branchboxes. Only the ones you mark go into the report.</p><div class="row"><select id="whole" aria-label="Hubbox"></select><button class="primary" id="addwhole">Show all its boxes</button></div><p id="wmsg" role="status"></p></section>
+<div id="boxes" class="col"></div>
+<section class="card"><h2>Add a box</h2><div class="row" id="adds"></div></section>
+<section class="card"><label>General remarks<textarea id="notes" rows="3"></textarea></label></section>
+</main>
+<aside class="side"><h2>WhatsApp preview</h2>
+<p id="tally"></p>
+<pre id="out"></pre>
+<div class="row"><button class="primary" id="copy">Copy report</button><a class="btn" id="wa" target="_blank" rel="noopener">Open in WhatsApp</a></div>
+<p id="msg" role="status"></p>
+<div class="row"><button id="clear">Start new report</button></div></aside>
+</div>
+<script>
+const DATA={"HubBox":["DAR371_H4A1","DAR371_H4A10","DAR371_H4A11","DAR371_H4A12","DAR371_H4A2","DAR371_H4A3","DAR371_H4A4","DAR371_H4A5","DAR371_H4A6","DAR371_H4A7","DAR371_H4A8","DAR371_H4A9","DAR371_H5A1","DAR371_H5A10","DAR371_H5A11","DAR371_H5A12","DAR371_H5A2","DAR371_H5A3","DAR371_H5A4","DAR371_H5A5","DAR371_H5A6","DAR371_H5A7","DAR371_H5A8","DAR371_H5A9"],"SubBox":["DAR371_H4A1-CH1-ODP1","DAR371_H4A1-CH1-ODP2","DAR371_H4A1-CH1-ODP3","DAR371_H4A1-CH2-ODP1","DAR371_H4A1-CH2-ODP2","DAR371_H4A1-CH2-ODP3","DAR371_H4A1-CH3-ODP1","DAR371_H4A1-CH3-ODP2","DAR371_H4A1-CH3-ODP3","DAR371_H4A1-CH4-ODP1","DAR371_H4A1-CH4-ODP2","DAR371_H4A1-CH4-ODP3","DAR371_H4A10-CH1-ODP1","DAR371_H4A10-CH1-ODP2","DAR371_H4A10-CH2-ODP1","DAR371_H4A10-CH2-ODP3","DAR371_H4A10-CH3-ODP1","DAR371_H4A10-CH3-ODP2","DAR371_H4A10-CH4-ODP1","DAR371_H4A10-CH4-ODP2","DAR371_H4A11-CH1-ODP1","DAR371_H4A11-CH1-ODP2","DAR371_H4A11-CH2-ODP1","DAR371_H4A11-CH2-ODP3","DAR371_H4A11-CH3-ODP1","DAR371_H4A11-CH3-ODP3","DAR371_H4A11-CH4-ODP1","DAR371_H4A11-CH4-ODP2","DAR371_H4A11-CH4-ODP3","DAR371_H4A12-CH1-ODP1","DAR371_H4A12-CH2-ODP1","DAR371_H4A12-CH3-ODP1","DAR371_H4A12-CH3-ODP2","DAR371_H4A12-CH4-ODP1","DAR371_H4A12-CH4-ODP2","DAR371_H4A2-CH1-ODP1","DAR371_H4A2-CH1-ODP2","DAR371_H4A2-CH1-ODP3","DAR371_H4A2-CH2-ODP1","DAR371_H4A2-CH2-ODP2","DAR371_H4A2-CH2-ODP3","DAR371_H4A2-CH3-ODP1","DAR371_H4A2-CH3-ODP2","DAR371_H4A2-CH3-ODP3","DAR371_H4A2-CH4-ODP1","DAR371_H4A2-CH4-ODP2","DAR371_H4A2-CH4-ODP3","DAR371_H4A3-CH1-ODP1","DAR371_H4A3-CH1-ODP2","DAR371_H4A3-CH2-ODP1","DAR371_H4A3-CH2-ODP2","DAR371_H4A3-CH2-ODP3","DAR371_H4A3-CH3-ODP1","DAR371_H4A3-CH3-ODP2","DAR371_H4A3-CH4-ODP1","DAR371_H4A3-CH4-ODP2","DAR371_H4A4-CH1-ODP1","DAR371_H4A4-CH1-ODP2","DAR371_H4A4-CH1-ODP3","DAR371_H4A4-CH2-ODP1","DAR371_H4A4-CH2-ODP3","DAR371_H4A4-CH3-ODP1","DAR371_H4A4-CH3-ODP2","DAR371_H4A4-CH4-ODP1","DAR371_H4A4-CH4-ODP2","DAR371_H4A5-CH1-ODP1","DAR371_H4A5-CH1-ODP2","DAR371_H4A5-CH2-ODP1","DAR371_H4A5-CH2-ODP3","DAR371_H4A5-CH3-ODP2","DAR371_H4A5-CH3-ODP3","DAR371_H4A5-CH4-ODP1","DAR371_H4A6-CH1-ODP1","DAR371_H4A6-CH1-ODP2","DAR371_H4A6-CH2-ODP1","DAR371_H4A6-CH2-ODP2","DAR371_H4A6-CH3-ODP1","DAR371_H4A6-CH3-ODP2","DAR371_H4A6-CH3-ODP3","DAR371_H4A6-CH4-ODP2","DAR371_H4A6-CH4-ODP3","DAR371_H4A7-CH1-ODP1","DAR371_H4A7-CH1-ODP2","DAR371_H4A7-CH2-ODP1","DAR371_H4A7-CH2-ODP2","DAR371_H4A7-CH3-ODP1","DAR371_H4A7-CH4-ODP1","DAR371_H4A7-CH4-ODP2","DAR371_H4A7-CH4-ODP3","DAR371_H4A7-CH5-ODP1","DAR371_H4A7-CH5-ODP2","DAR371_H4A7-CH5-ODP3","DAR371_H4A8-CH1-ODP1","DAR371_H4A8-CH1-ODP3","DAR371_H4A8-CH2-ODP2","DAR371_H4A8-CH3-ODP2","DAR371_H4A8-CH4-ODP1","DAR371_H4A8-CH4-ODP2","DAR371_H4A8-CH4-ODP3","DAR371_H4A9-CH1-ODP1","DAR371_H4A9-CH1-ODP2","DAR371_H4A9-CH1-ODP3","DAR371_H4A9-CH2-ODP1","DAR371_H4A9-CH2-ODP2","DAR371_H4A9-CH3-ODP1","DAR371_H4A9-CH3-ODP2","DAR371_H4A9-CH4-ODP1","DAR371_H4A9-CH4-ODP2","DAR371_H5A1-CH1-ODP1","DAR371_H5A1-CH1-ODP2","DAR371_H5A1-CH1-ODP3","DAR371_H5A1-CH2-ODP1","DAR371_H5A1-CH2-ODP2","DAR371_H5A1-CH2-ODP3","DAR371_H5A1-CH3-ODP1","DAR371_H5A1-CH3-ODP2","DAR371_H5A1-CH3-ODP3","DAR371_H5A1-CH4-ODP1","DAR371_H5A1-CH4-ODP2","DAR371_H5A10-CH1-ODP1","DAR371_H5A10-CH1-ODP3","DAR371_H5A10-CH2-ODP2","DAR371_H5A10-CH2-ODP3","DAR371_H5A10-CH3-ODP1","DAR371_H5A10-CH3-ODP2","DAR371_H5A10-CH4-ODP1","DAR371_H5A10-CH4-ODP2","DAR371_H5A10-CH4-ODP3","DAR371_H5A11-CH1-ODP1","DAR371_H5A11-CH1-ODP2","DAR371_H5A11-CH1-ODP3","DAR371_H5A11-CH2-ODP1","DAR371_H5A11-CH2-ODP2","DAR371_H5A11-CH2-ODP3","DAR371_H5A11-CH3-ODP1","DAR371_H5A11-CH3-ODP2","DAR371_H5A11-CH4-ODP1","DAR371_H5A11-CH4-ODP2","DAR371_H5A12-CH1-ODP1","DAR371_H5A12-CH1-ODP2","DAR371_H5A12-CH1-ODP3","DAR371_H5A12-CH2-ODP1","DAR371_H5A12-CH2-ODP2","DAR371_H5A12-CH3-ODP1","DAR371_H5A12-CH3-ODP3","DAR371_H5A2-CH1-ODP1","DAR371_H5A2-CH1-ODP2","DAR371_H5A2-CH1-ODP3","DAR371_H5A2-CH2-ODP1","DAR371_H5A2-CH2-ODP3","DAR371_H5A2-CH3-ODP1","DAR371_H5A2-CH3-ODP3","DAR371_H5A2-CH4-ODP1","DAR371_H5A2-CH4-ODP2","DAR371_H5A2-CH5-ODP1","DAR371_H5A2-CH5-ODP2","DAR371_H5A2-CH5-ODP3","DAR371_H5A3-CH1-ODP1","DAR371_H5A3-CH1-ODP2","DAR371_H5A3-CH1-ODP3","DAR371_H5A3-CH2-ODP1","DAR371_H5A3-CH2-ODP2","DAR371_H5A3-CH3-ODP1","DAR371_H5A3-CH3-ODP2","DAR371_H5A3-CH3-ODP3","DAR371_H5A3-CH4-ODP1","DAR371_H5A3-CH4-ODP2","DAR371_H5A4-CH1-ODP1","DAR371_H5A4-CH1-ODP2","DAR371_H5A4-CH1-ODP3","DAR371_H5A4-CH2-ODP1","DAR371_H5A4-CH2-ODP2","DAR371_H5A4-CH2-ODP3","DAR371_H5A4-CH3-ODP1","DAR371_H5A4-CH3-ODP2","DAR371_H5A4-CH4-ODP1","DAR371_H5A4-CH4-ODP2","DAR371_H5A5-CH1-ODP1","DAR371_H5A5-CH1-ODP2","DAR371_H5A5-CH1-ODP3","DAR371_H5A5-CH2-ODP2","DAR371_H5A5-CH3-ODP1","DAR371_H5A5-CH3-ODP2","DAR371_H5A5-CH4-ODP1","DAR371_H5A5-CH4-ODP2","DAR371_H5A6-CH1-ODP1","DAR371_H5A6-CH1-ODP3","DAR371_H5A6-CH2-ODP1","DAR371_H5A6-CH2-ODP2","DAR371_H5A6-CH3-ODP1","DAR371_H5A6-CH3-ODP2","DAR371_H5A6-CH3-ODP3","DAR371_H5A6-CH4-ODP1","DAR371_H5A6-CH4-ODP2","DAR371_H5A7-CH1-ODP1","DAR371_H5A7-CH1-ODP2","DAR371_H5A7-CH2-ODP1","DAR371_H5A7-CH2-ODP2","DAR371_H5A7-CH2-ODP3","DAR371_H5A7-CH3-ODP1","DAR371_H5A7-CH3-ODP3","DAR371_H5A7-CH4-ODP1","DAR371_H5A7-CH4-ODP2","DAR371_H5A7-CH4-ODP3","DAR371_H5A8-CH1-ODP1","DAR371_H5A8-CH1-ODP2","DAR371_H5A8-CH1-ODP3","DAR371_H5A8-CH2-ODP2","DAR371_H5A8-CH3-ODP2","DAR371_H5A8-CH3-ODP3","DAR371_H5A8-CH4-ODP2","DAR371_H5A8-CH4-ODP3","DAR371_H5A9-CH1-ODP1","DAR371_H5A9-CH1-ODP2","DAR371_H5A9-CH1-ODP3","DAR371_H5A9-CH2-ODP1","DAR371_H5A9-CH2-ODP2","DAR371_H5A9-CH2-ODP3","DAR371_H5A9-CH3-ODP1","DAR371_H5A9-CH3-ODP2","DAR371_H5A9-CH3-ODP3","DAR371_H5A9-CH4-ODP1","DAR371_H5A9-CH4-ODP2","DAR371_H5A9-CH4-ODP3"],"EndBox":["DAR371_H4A1-CH1-ODP4","DAR371_H4A1-CH2-ODP4","DAR371_H4A1-CH3-ODP4","DAR371_H4A1-CH4-ODP4","DAR371_H4A10-CH2-ODP2","DAR371_H4A10-CH2-ODP4","DAR371_H4A10-CH3-ODP3","DAR371_H4A10-CH3-ODP4","DAR371_H4A10-CH4-ODP3","DAR371_H4A11-CH1-ODP3","DAR371_H4A11-CH2-ODP2","DAR371_H4A11-CH2-ODP4","DAR371_H4A11-CH3-ODP2","DAR371_H4A11-CH3-ODP4","DAR371_H4A11-CH4-ODP4","DAR371_H4A12-CH1-ODP2","DAR371_H4A12-CH1-ODP3","DAR371_H4A12-CH2-ODP2","DAR371_H4A12-CH2-ODP3","DAR371_H4A12-CH3-ODP3","DAR371_H4A12-CH3-ODP4","DAR371_H4A12-CH4-ODP3","DAR371_H4A12-CH4-ODP4","DAR371_H4A2-CH1-ODP4","DAR371_H4A2-CH2-ODP4","DAR371_H4A2-CH3-ODP4","DAR371_H4A2-CH4-ODP4","DAR371_H4A3-CH1-ODP3","DAR371_H4A3-CH2-ODP4","DAR371_H4A3-CH3-ODP3","DAR371_H4A3-CH4-ODP3","DAR371_H4A4-CH1-ODP4","DAR371_H4A4-CH2-ODP2","DAR371_H4A4-CH2-ODP4","DAR371_H4A4-CH3-ODP3","DAR371_H4A4-CH3-ODP4","DAR371_H4A4-CH4-ODP3","DAR371_H4A5-CH1-ODP3","DAR371_H4A5-CH1-ODP4","DAR371_H4A5-CH2-ODP2","DAR371_H4A5-CH2-ODP4","DAR371_H4A5-CH3-ODP1","DAR371_H4A5-CH3-ODP4","DAR371_H4A5-CH4-ODP2","DAR371_H4A5-CH4-ODP3","DAR371_H4A6-CH2-ODP3","DAR371_H4A6-CH3-ODP4","DAR371_H4A6-CH4-ODP1","DAR371_H4A6-CH4-ODP4","DAR371_H4A7-CH1-ODP3","DAR371_H4A7-CH2-ODP3","DAR371_H4A7-CH4-ODP4","DAR371_H4A7-CH5-ODP4","DAR371_H4A8-CH1-ODP2","DAR371_H4A8-CH1-ODP4","DAR371_H4A8-CH2-ODP1","DAR371_H4A8-CH2-ODP3","DAR371_H4A8-CH3-ODP1","DAR371_H4A8-CH3-ODP3","DAR371_H4A8-CH4-ODP4","DAR371_H4A9-CH1-ODP4","DAR371_H4A9-CH2-ODP3","DAR371_H4A9-CH3-ODP3","DAR371_H4A9-CH4-ODP3","DAR371_H5A1-CH1-ODP4","DAR371_H5A1-CH2-ODP4","DAR371_H5A1-CH3-ODP4","DAR371_H5A1-CH4-ODP3","DAR371_H5A10-CH1-ODP2","DAR371_H5A10-CH1-ODP4","DAR371_H5A10-CH2-ODP1","DAR371_H5A10-CH2-ODP4","DAR371_H5A10-CH4-ODP4","DAR371_H5A11-CH1-ODP4","DAR371_H5A11-CH2-ODP4","DAR371_H5A11-CH3-ODP3","DAR371_H5A11-CH4-ODP3","DAR371_H5A11-CH4-ODP4","DAR371_H5A12-CH1-ODP4","DAR371_H5A12-CH2-ODP3","DAR371_H5A12-CH3-ODP2","DAR371_H5A12-CH3-ODP4","DAR371_H5A2-CH1-ODP4","DAR371_H5A2-CH2-ODP2","DAR371_H5A2-CH2-ODP4","DAR371_H5A2-CH3-ODP2","DAR371_H5A2-CH3-ODP4","DAR371_H5A2-CH4-ODP3","DAR371_H5A2-CH4-ODP4","DAR371_H5A2-CH5-ODP4","DAR371_H5A3-CH1-ODP4","DAR371_H5A3-CH2-ODP3","DAR371_H5A3-CH2-ODP4","DAR371_H5A3-CH3-ODP4","DAR371_H5A3-CH4-ODP3","DAR371_H5A3-CH4-ODP4","DAR371_H5A4-CH1-ODP4","DAR371_H5A4-CH2-ODP4","DAR371_H5A4-CH3-ODP3","DAR371_H5A4-CH4-ODP3","DAR371_H5A5-CH1-ODP4","DAR371_H5A5-CH2-ODP1","DAR371_H5A5-CH2-ODP3","DAR371_H5A5-CH3-ODP3","DAR371_H5A5-CH3-ODP4","DAR371_H5A5-CH4-ODP3","DAR371_H5A6-CH1-ODP2","DAR371_H5A6-CH1-ODP4","DAR371_H5A6-CH2-ODP3","DAR371_H5A6-CH2-ODP4","DAR371_H5A6-CH3-ODP4","DAR371_H5A6-CH4-ODP3","DAR371_H5A7-CH1-ODP3","DAR371_H5A7-CH2-ODP4","DAR371_H5A7-CH3-ODP2","DAR371_H5A7-CH3-ODP4","DAR371_H5A7-CH4-ODP4","DAR371_H5A8-CH1-ODP4","DAR371_H5A8-CH2-ODP1","DAR371_H5A8-CH2-ODP3","DAR371_H5A8-CH3-ODP1","DAR371_H5A8-CH3-ODP4","DAR371_H5A8-CH4-ODP1","DAR371_H5A8-CH4-ODP4","DAR371_H5A9-CH1-ODP4","DAR371_H5A9-CH2-ODP4","DAR371_H5A9-CH3-ODP4","DAR371_H5A9-CH4-ODP4"],"BranchBox":["DAR371_H4A10-CH3_BB3070","DAR371_H4A11-CH2_BB3070","DAR371_H4A11-CH3_BB3070","DAR371_H4A12-CH1_BB3070","DAR371_H4A12-CH2_BB3070","DAR371_H4A12-CH3_BB3070","DAR371_H4A12-CH4_BB3070","DAR371_H4A5-CH2_BB3070","DAR371_H4A5-CH3_BB3070","DAR371_H4A5-CH4_BB3070","DAR371_H4A6-CH4_BB3070","DAR371_H4A8-CH1_BB3070","DAR371_H4A8-CH2_BB3070","DAR371_H4A8-CH3_BB3070","DAR371_H5A10-CH1_BB3070","DAR371_H5A10-CH2_BB3070","DAR371_H5A2-CH2_BB3070","DAR371_H5A2-CH3_BB3070","DAR371_H5A2-CH4_BB3070","DAR371_H5A3-CH2_BB3070","DAR371_H5A3-CH4_BB3070","DAR371_H5A5-CH2_BB3070","DAR371_H5A6-CH1_BB3070","DAR371_H5A6-CH2_BB3070","DAR371_H5A7-CH3_BB3070","DAR371_H5A8-CH2_BB3070","DAR371_H5A8-CH3_BB3070","DAR371_H5A8-CH4_BB3070","DAR371_H4A10-CH2_BB5050","DAR371_H4A4-CH2_BB5050","DAR371_H4A4-CH3_BB5050","DAR371_H4A5-CH1_BB5050","DAR371_H5A11-CH4_BB5050","DAR371_H5A12-CH3_BB5050","DAR371_H5A5-CH3_BB5050"]};
+const AC={Blue:['#1d4ed8','#60a5fa','#fff','#08111f'],Teal:['#006d77','#4cc3c9','#fff','#062024'],Orange:['#c2410c','#fb923c','#fff','#1f0d02'],Green:['#15803d','#4ade80','#fff','#032010'],Violet:['#6d28d9','#a78bfa','#fff','#12082b'],Yellow:['#a16207','#facc15','#fff','#231c00'],Black:['#111111','#f5f5f5','#fff','#111111'],Pink:['#be185d','#f472b6','#fff','#2a0616']};
+let TH={mode:null,accent:'Blue'};try{TH={...TH,...JSON.parse(localStorage.getItem('yasTheme2'))}}catch(e){}
+const isDark=()=>TH.mode?TH.mode=='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+function applyTheme(){const d=isDark(),c=AC[TH.accent]||AC.Blue,a=d?c[1]:c[0],r=document.documentElement,st=r.style,m=(p,b)=>`color-mix(in srgb, ${a} ${p}%, ${b})`;
+ const v=d?{bg:m(8,'#0d1013'),card:m(10,'#161a1f'),field:m(6,'#0e1114'),stripe:m(14,'#1c2127'),fg:m(8,'#eaeef2'),mute:m(25,'#9ca8b3'),line:m(25,'#37424c'),chat:m(16,'#151a1e'),ok:'#5fd39a',bad:'#ff8a7d'}:{bg:m(5,'#eceff2'),card:m(2,'#ffffff'),field:'#ffffff',stripe:m(7,'#f1f3f5'),fg:m(10,'#12171d'),mute:m(25,'#4d5964'),line:m(22,'#aab4bd'),chat:m(20,'#f2f2f2'),ok:'#18794e',bad:'#b42318'};
+ Object.entries(v).forEach(([k,x])=>st.setProperty('--'+k,x));st.setProperty('--chatfg',v.fg);st.setProperty('--accent',a);st.setProperty('--on',d?c[3]:c[2]);
+ r.dataset.theme=d?'dark':'light';
+ document.getElementById('ico').innerHTML=d?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>':'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>';
+ [...document.getElementById('sw').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.n==TH.accent));
+ try{localStorage.setItem('yasTheme2',JSON.stringify(TH))}catch(e){}}
+const KEY='yasDar371',H=['tech','date','site','notes'],$=i=>document.getElementById(i),T=Object.keys(DATA);
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+let S={h:{},boxes:null};
+try{S=JSON.parse(localStorage.getItem(KEY))||S}catch(e){}
+const blank=t=>({type:t,id:'',hub:'All',scan:'Not scanned',power:'Select',sticker:'Select',note:''});
+// carry over records saved by the previous version
+if(!S.boxes){S.boxes=[];T.forEach(t=>DATA[t].forEach(id=>{const r=(S.r||{})[id];if(r)S.boxes.push({...blank(t),...r,id})}));delete S.r}
+// open clean: keep only boxes that have something recorded
+S.boxes.forEach(b=>{if(b.power=='Yes')b.power='Passed';else if(b.power=='No')b.power='Failed'});
+S.boxes.forEach(b=>{b.sticker=b.sticker||'Select';if(b.scan=='Already scanned')b.scan='Pre-scanned'});
+S.boxes=S.boxes.filter(b=>b.note||b.scan!='Not scanned'||b.power!='Select'||b.sticker!='Select');
+function el(t,a={},...k){const e=document.createElement(t);Object.assign(e,a);e.append(...k);return e}
+const hubOf=id=>id.split('_')[1].split('-')[0];
+function sel(id,label,opts,val,fn,cls){const c=el('select',{id});c.append(...opts);c.value=val;c.onchange=()=>fn(c.value);return el('label',{className:cls||''},label,c)}
+const opt=(v,text=v,off=false)=>el('option',{value:v,textContent:text,disabled:off});
+function idPick(b,i){const used=new Set(S.boxes.filter(x=>x!==b).map(x=>x.id)),groups={};
+ DATA[b.type].forEach(id=>{const h=hubOf(id);if(b.type=='HubBox'||b.hub=='All'||b.hub==h)(groups[h]=groups[h]||[]).push(opt(id,used.has(id)?id+' (added)':id,used.has(id)))});
+ const list=b.type=='HubBox'?Object.values(groups).flat():Object.entries(groups).map(([h,o])=>el('optgroup',{label:'Hubbox '+h},...o));
+ return sel('id'+i,b.type+' ID name',[opt('','Select '+b.type),...list],b.id,v=>{b.id=v;render()},'wide')}
+function seg(b,i,k,label,opts){const row=el('div',{className:'row'});opts.forEach(v=>{const x=el('button',{type:'button',id:k+i+'_'+v.replace(/ /g,''),textContent:v,className:v=='Scanned OK'||v=='Pre-scanned'||v=='Passed'||v=='Sticker present'?'':'neg'});x.setAttribute('aria-pressed',b[k]==v);x.onclick=()=>{b[k]=b[k]==v?(k=='scan'?'Not scanned':'Select'):v;redraw(b,i)};row.append(x)});return el('div',{className:'seg'},label,row)}
+const touched=b=>b.scan!='Not scanned'||(b.type!='BranchBox'&&(b.power!='Select'||b.sticker!='Select'));
+const missing=b=>touched(b)&&(!b.id||b.scan=='Not scanned'||(b.type!='BranchBox'&&b.power=='Select'));
+const issue=b=>b.scan=='Scan failed'||b.scan=='No label'||(b.type!='BranchBox'&&(b.power=='Failed'||b.sticker=='No sticker'));
+function redraw(b,i){$('boxes').children[i].replaceWith(card(b,i));update()}
+function card(b,i){const del=el('button',{type:'button',textContent:'Remove'});del.onclick=()=>{if(del.dataset.sure){S.boxes.splice(i,1);render()}else{del.dataset.sure=1;del.textContent='Tap again to remove'}};
+ const n=el('input',{id:'note'+i,value:b.note});n.oninput=()=>{b.note=n.value;update()};
+ const f=[];
+ if(b.type!='HubBox'){const hs=[...new Set(DATA[b.type].map(hubOf))];f.push(sel('hub'+i,'Filter by hubbox',[opt('All'),...hs.map(h=>opt(h))],b.hub,v=>{b.hub=v;if(b.id&&v!='All'&&hubOf(b.id)!=v)b.id='';render()},'wide'))}
+ const ok=el('button',{type:'button',className:'primary allok',id:'ok'+i,textContent:'✓ All OK'});ok.onclick=()=>{b.scan='Scanned OK';if(b.type!='BranchBox')b.power='Passed';redraw(b,i)};
+ f.push(idPick(b,i),ok,seg(b,i,'scan','Scanning',['Scanned OK','Pre-scanned','Scan failed','No label']));
+ if(b.type!='BranchBox')f.push(seg(b,i,'power','Power test',['Passed','Failed']),seg(b,i,'sticker','Sticker on box',['Sticker present','No sticker']));
+ f.push(el('label',{className:'wide'},'Remarks',n));
+ return el('section',{className:'card'},el('div',{className:'boxhead'},el('h2',{},(i+1)+'.',el('span',{className:'tag t-'+b.type,textContent:{HubBox:'HUB',SubBox:'SUB',EndBox:'END',BranchBox:'BRANCH'}[b.type],title:b.type})),del),el('div',{className:'grid'},...f))}
+let warned='';
+function confirmSend(k){const m=S.boxes.map((b,i)=>missing(b)?i+1:0).filter(Boolean);if(!m.length||warned==k)return true;warned=k;$('msg').textContent=`Incomplete: box ${m.slice(0,10).join(', ')}${m.length>10?' and more':''}. Tap again to send anyway.`;return false}
+function render(){$('boxes').replaceChildren(...S.boxes.map(card));update()}
+function text(){const h=S.h,d=$('date').value||today();
+ const L=['*Yas Hubbox Power Testing and Scanning*','',`Date: ${d.split('-').reverse().join('/')}`,`Rigger/Riggers: ${h.tech||'-'}`,`Site/Area: ${$('site').value||'-'}`],done=S.boxes.filter(b=>b.id&&touched(b));
+ const bad=done.filter(issue);if(bad.length){L.push('',`*ISSUES (${bad.length})*`);bad.forEach(b=>{const w=[];if(b.scan=='Scan failed'||b.scan=='No label')w.push(b.scan);if(b.type!='BranchBox'&&b.power=='Failed')w.push('Power test: Failed');if(b.type!='BranchBox'&&b.sticker=='No sticker')w.push('No sticker');L.push(`❌ ${b.id} - ${w.join(', ')}${b.note?' ('+b.note+')':''}`)})}
+ done.forEach((b,i)=>{L.push('',`*${i+1}. ${b.type}: ${b.id}*`,`Scanning: ${b.scan=='Scanned OK'||b.scan=='Pre-scanned'?'✅':b.scan=='Not scanned'?'⏳':'❌'} ${b.scan}`);if(b.type!='BranchBox')L.push(`Power test: ${b.power=='Passed'?'✅ Passed':b.power=='Failed'?'❌ Failed':'⏳ Not selected'}`);if(b.type!='BranchBox'&&b.sticker!='Select')L.push(`Sticker: ${b.sticker=='Sticker present'?'✅ Present':'❌ No sticker'}`);if(b.note)L.push('Remarks: '+b.note)});
+ if(done.length){const hubs=[...new Set(S.boxes.filter(b=>b.id).map(b=>hubOf(b.id)))],by={};S.boxes.forEach(b=>{if(b.id)by[b.id]=b});
+ const all=T.flatMap(t=>DATA[t].filter(id=>hubs.includes(hubOf(id))).map(id=>({t,id,b:by[id]})));
+ const ok=all.filter(x=>x.b&&x.b.scan=='Scanned OK'),bad=all.filter(x=>x.b&&(x.b.scan=='Scan failed'||x.b.scan=='No label')),not=all.filter(x=>!x.b||x.b.scan=='Not scanned'),pw=all.filter(x=>x.t!='BranchBox'&&x.b&&(x.b.power=='Passed'||x.b.power=='Failed'));
+ L.push('','*SUMMARY*',`Hubbox: ${hubs.map(h=>'DAR371_'+h).join(', ')}`,`Scanned boxes: ${ok.length}`);
+ const al=all.filter(x=>x.b&&x.b.scan=='Pre-scanned');if(al.length)L.push(`Pre-scanned: ${al.length}`);
+ if(bad.length)L.push(`Scan failed / no label: ${bad.length}`);
+ L.push(`Power tested: ${pw.length} (Passed ${pw.filter(x=>x.b.power=='Passed').length}, Failed ${pw.filter(x=>x.b.power=='Failed').length})`);const st=all.filter(x=>x.t!='BranchBox'&&x.b&&x.b.sticker!='Select'&&x.b.sticker);if(st.length)L.push(`Stickers checked: ${st.length} (Present ${st.filter(x=>x.b.sticker=='Sticker present').length}, Missing ${st.filter(x=>x.b.sticker=='No sticker').length})`);
+ T.forEach(t=>{const a=all.filter(x=>x.t==t);if(a.length){const n=a.filter(x=>x.b&&x.b.scan=='Scanned OK').length;if(n)L.push(`${t}: ${n} scanned`)}});if(al.length)L.push('','Note: the pre-scanned boxes were already scanned.')}else L.push('','No boxes recorded yet.');
+ if(h.notes)L.push('','General remarks: '+h.notes);return L.join('\n')}
+function prog(){const n=S.boxes.length,r=S.boxes.filter(b=>b.id&&touched(b)).length,inc=S.boxes.filter(missing).length,p=n?Math.round(r/n*100):0;
+ $('pt').textContent=n?`${r} of ${n} boxes recorded`:'No boxes on the page yet';$('pp').textContent=n?(inc?`${p}% · ${inc} incomplete`:`${p}%`):'Search or choose a hubbox';
+ $('pf').style.width=p+'%';$('prog').setAttribute('aria-valuemax',n);$('prog').setAttribute('aria-valuenow',r);const dn=n>0&&r===n&&!inc;if(dn)$('pt').textContent=`All ${n} boxes recorded`;}
+function update(){prog();[...$('boxes').children].forEach((c,i)=>c.classList.toggle('todo',!!S.boxes[i]&&missing(S.boxes[i])));warned='';const t=text();$('out').textContent=t;const m=S.boxes.filter(missing).length,inc=S.boxes.filter(b=>b.id&&touched(b)).length,left=S.boxes.filter(b=>!touched(b)).length;$('tally').textContent=`${inc} in report, ${left} not recorded (left out)`;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);$('msg').textContent=m?`${m} box(es) still incomplete, outlined in red.`:t.length>3000?'This is a long report. Use Copy report and paste it into WhatsApp.':'';save()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='This browser is not saving your records. Copy the report before closing.'}}
+function hubs(){$('hub').replaceChildren(...['All',...DATA.HubBox.map(i=>i.split('_')[1])].map(v=>el('option',{textContent:v})))}
+H.forEach(k=>{const e=$(k);e.value=k=='date'?today():S.h[k]??(k=='site'?'Madale':'');e.oninput=()=>{S.h[k]=e.value;update()}});
+T.forEach(t=>{const b=el('button',{type:'button',textContent:'+ '+t});b.onclick=()=>{const last=[...S.boxes].reverse().find(x=>x.type==t);S.boxes.push({...blank(t),hub:last?last.hub:'All'});render();$('boxes').lastChild.scrollIntoView({behavior:'smooth'})};$('adds').append(b)});
+$('wa').onclick=e=>{if(!confirmSend('wa'))e.preventDefault()};
+$('copy').onclick=()=>{if(!confirmSend('copy'))return;const ok=()=>$('msg').textContent='Copied. Paste it into your WhatsApp chat.',no=()=>{getSelection().selectAllChildren($('out'));$('msg').textContent="Copy was blocked. The report is selected, so use your phone's Copy option."};try{navigator.clipboard.writeText(text()).then(ok,no)}catch(e){no()}};
+$('clear').onclick=e=>{const b=e.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to erase all boxes';return}delete b.dataset.sure;b.textContent='Start new report';S.boxes=[];$('whole').value='';$('wmsg').textContent='';S.h.notes='';$('notes').value='';render()};
+$('whole').append(opt('','Select hubbox'),...DATA.HubBox.map(i=>opt(i.split('_')[1])));
+$('addwhole').onclick=()=>{const h=$('whole').value;if(!h){$('wmsg').textContent='Select a hubbox first.';return}
+ const used=new Set(S.boxes.map(b=>b.id)),add=[];T.forEach(t=>DATA[t].forEach(id=>{if(hubOf(id)==h&&!used.has(id))add.push({...blank(t),id,hub:t=='HubBox'?'All':h})}));
+ S.boxes=S.boxes.filter(b=>b.id||b.note||b.scan!='Not scanned'||b.power!='Select'||b.sticker!='Select');const first=S.boxes.length;S.boxes.push(...add);render();
+ $('wmsg').textContent=add.length?`Showing ${add.length} boxes from ${h}.`:`All boxes from ${h} are already added.`;if(add.length)$('boxes').children[first].scrollIntoView({behavior:'smooth'})};
+Object.entries(AC).forEach(([n,c])=>{const b=el('button',{type:'button',title:n});b.dataset.n=n;b.setAttribute('aria-label',n+' colour');b.style.setProperty('--c',c[0]);b.onclick=()=>{TH.accent=n;applyTheme()};$('sw').append(b)});
+$('mode').onclick=()=>{TH.mode=isDark()?'light':'dark';applyTheme()};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(!TH.mode)applyTheme()});
+applyTheme();
+render();
+// search every box, add it to the page when tapped
+const ALL=T.flatMap(t=>DATA[t].map(id=>({t,id,l:id.toLowerCase()})));
+function find(){const q=$('find').value.trim().toLowerCase().split(/\s+/).filter(Boolean),box=$('found');box.replaceChildren();if(!q.length)return;
+ const m=ALL.filter(x=>q.every(w=>x.l.includes(w)));
+ if(!m.length){box.append(el('p',{textContent:'No box matches. Check the spelling or try a shorter search.'}));return}
+ m.slice(0,8).forEach(x=>{const at=S.boxes.findIndex(b=>b.id==x.id),r=el('button',{type:'button',className:'res'},el('b',{textContent:x.id}),el('span',{textContent:x.t+(at>=0?' · on page':'')}));
+  r.onclick=()=>{let i=at;if(i<0){S.boxes.push({...blank(x.t),id:x.id,hub:x.t=='HubBox'?'All':hubOf(x.id)});i=S.boxes.length-1;render()}$('find').value='';$('found').replaceChildren();$('find').blur();setTimeout(()=>{const c=$('boxes').children[i];if(c)c.scrollIntoView({block:'start'})},150)};box.append(r)});
+ if(m.length>8)box.append(el('p',{textContent:`Showing 8 of ${m.length}. Type more to narrow the search.`}))}
+$('find').oninput=find;
+// menu
+const menu=open=>{$('menu').hidden=!open;$('menubtn').setAttribute('aria-expanded',open)};
+$('menubtn').onclick=()=>menu($('menu').hidden);
+document.addEventListener('keydown',e=>{if(e.key=='Escape')menu(false)});
+// access code gate (the code is stored only as a SHA-256 hash)
+const HASH='90ba36c030ce794ec1f3c1429ed695d968fe687b4bce234247d627367e6642ab';
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(x=>x.toString(16).padStart(2,'0')).join('');
+function gate(open){$('lock').hidden=open;$('app').hidden=!open;if(!open){$('code').value='';$('lerr').textContent='';setTimeout(()=>$('code').focus(),0)}}
+$('lf').onsubmit=async e=>{e.preventDefault();let ok=false;try{ok=await sha($('code').value.trim().toLowerCase())===HASH}catch(x){$('lerr').textContent='This browser cannot check the code. Open the page in another browser.';return}
+ if(ok){try{localStorage.setItem('yasOk',HASH)}catch(x){}gate(true)}else{$('lerr').textContent='That code is not correct. Try again.';$('code').value='';$('code').focus()}};
+$('lockbtn').onclick=()=>{menu(false);try{localStorage.removeItem('yasOk')}catch(x){}gate(false)};
+let remembered=false;try{remembered=localStorage.getItem('yasOk')===HASH}catch(x){}
+gate(remembered);
+</script>
+
+</body></html>
