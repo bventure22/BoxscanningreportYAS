@@ -42,8 +42,8 @@ pre{margin:0;background:var(--chat);color:var(--chatfg);border:1px solid var(--l
 .sw{display:flex;gap:6px;flex-wrap:wrap}.sw button{width:24px;height:24px;padding:0;border-radius:8px;border:1px solid var(--fg);background:var(--c)}.sw button[aria-pressed=true]{outline:2px solid var(--fg);outline-offset:2px}
 .prog{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:grid;gap:8px}
 .prog .pl{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:13px}.prog b{font:700 13px var(--head);letter-spacing:.02em}.prog span{color:var(--mute);font:500 11px var(--mono)}
-.bar{border-radius:3px;overflow:hidden;height:10px;background:repeating-linear-gradient(90deg,var(--line) 0 8px,transparent 8px 10px)}
-.bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--accent) 0 8px,transparent 8px 10px)}
+.bar{height:4px;border-radius:99px;background:var(--line);margin:4px 0 2px}
+.bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);box-shadow:0 0 4px var(--accent),0 0 12px var(--accent),0 0 22px color-mix(in srgb,var(--accent) 55%,transparent)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
 .tag{font:700 11px var(--mono);letter-spacing:.06em;padding:2px 7px;border-radius:6px;color:color-mix(in srgb,var(--t) 72%,var(--fg));background:color-mix(in srgb,var(--t) 16%,var(--card));border:1px solid color-mix(in srgb,var(--t) 45%,var(--card))}
 .t-HubBox{--t:#2563eb}.t-SubBox{--t:#7c3aed}.t-EndBox{--t:#ea580c}.t-BranchBox{--t:#0d9488}.t-OtherBox{--t:#be185d}
@@ -223,7 +223,7 @@ function text(){const h=S.h,d=$('date').value||today(),br=b=>b.type=='BranchBox'
  if(h.notes)L.push('','General remarks: '+h.notes);return L.join('\n')}
 function prog(){const n=S.boxes.length,r=S.boxes.filter(b=>b.id&&touched(b)).length,inc=S.boxes.filter(missing).length,p=n?Math.round(r/n*100):0;
  $('pt').textContent=n?`${r} of ${n} boxes recorded`:'No boxes on the page yet';$('pp').textContent=n?(inc?`${p}% · ${inc} incomplete`:`${p}%`):'Search or choose a hubbox';
- $('pf').style.width=p+'%';$('prog').setAttribute('aria-valuemax',n);$('prog').setAttribute('aria-valuenow',r);const dn=n>0&&r===n&&!inc;if(dn)$('pt').textContent=`All ${n} boxes recorded`;$('pc').textContent=n?`Scanned ${S.boxes.filter(b=>b.scan=='Scanned OK').length} · Pre-scanned ${S.boxes.filter(b=>b.scan=='Pre-scanned').length} · Needs action ${S.boxes.filter(b=>b.id&&touched(b)&&ACTIONS.some(a=>a[1](b))).length}`:'';}
+ $('pf').style.width=p+'%';$('pf').style.opacity=p?1:0;$('prog').setAttribute('aria-valuemax',n);$('prog').setAttribute('aria-valuenow',r);const dn=n>0&&r===n&&!inc;if(dn)$('pt').textContent=`All ${n} boxes recorded`;$('pc').textContent=n?`Scanned ${S.boxes.filter(b=>b.scan=='Scanned OK').length} · Pre-scanned ${S.boxes.filter(b=>b.scan=='Pre-scanned').length} · Needs action ${S.boxes.filter(b=>b.id&&touched(b)&&ACTIONS.some(a=>a[1](b))).length}`:'';}
 function update(){prog();refresh();warned='';const t=text();$('out').textContent=t;const m=S.boxes.filter(missing).length,inc=S.boxes.filter(b=>b.id&&touched(b)).length,left=S.boxes.filter(b=>!touched(b)).length;$('tally').textContent=`${inc} in report, ${left} not recorded (left out)`;$('wa').href='https://wa.me/?text='+encodeURIComponent(t);$('msg').textContent=m?`${m} box(es) only half recorded (half-filled dot). Finish them or they are flagged when you send.`:t.length>3000?'This is a long report. Use Copy report and paste it into WhatsApp.':'';save()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){$('msg').textContent='This browser is not saving your records. Copy the report before closing.'}}
 function hubs(){$('hub').replaceChildren(...['All',...DATA.HubBox.map(i=>i.split('_')[1])].map(v=>el('option',{textContent:v})))}
